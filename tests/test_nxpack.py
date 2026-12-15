@@ -247,5 +247,53 @@ class NxpackTest(unittest.TestCase):
                 self.assertEqual(r.returncode, 0, f + ": " + r.stderr)
 
 
+    # ---- NexPlayer 5.1 (host versionCode 77) contract additions ----
+    FEATURES = [{"id": "brightness", "name": "Brightness swipe", "default": True},
+                {"id": "lock", "name": "Lock button"}]
+
+    def test_51_fields_accepted(self):
+        m = dict(MANIFEST, minHost=77, features=self.FEATURES,
+                 permissions=["player-controls", "player-events", "listing"],
+                 slots=["player-controls", "listing", "settings"])
+        self.assertEqual(nx.validate_manifest(m), [])
+
+    def test_51_manifest_rejections(self):
+        too_many = [{"id": "f%d" % i, "name": "F%d" % i} for i in range(17)]
+        cases = [
+            ({"features": self.FEATURES}, "minHost"),            # features need 5.1
+            ({"minHost": 0}, "minHost"),
+            ({"minHost": "77"}, "minHost"),
+            ({"minHost": 77, "features": [{"id": "Bad Id", "name": "x"}]}, "features"),
+            ({"minHost": 77, "features": [{"id": "a", "name": "x"}, {"id": "a", "name": "y"}]}, "features"),
+            ({"minHost": 77, "features": [{"id": "a"}]}, "features"),
+            ({"minHost": 77, "features": [{"id": "a", "name": "x", "default": "yes"}]}, "features"),
+            ({"minHost": 77, "features": too_many}, "features"),
+            ({"minHost": 77, "features": "brightness"}, "features"),
+        ]
+        for patch, field in cases:
+            m = dict(MANIFEST, **patch)
+            with self.assertRaises(nx.Fail, msg=repr(patch)) as cm:
+                nx.validate_manifest(m)
+            self.assertIn(field, str(cm.exception))
+
+    def test_51_contract_types_need_min_host(self):
+        dex = fake_dex(b"Lcom/example/hello/HelloModule;"
+                       b"Lneel/nex/player/modules/host/NexModulePlayerControls;")
+        old = make_pkg(os.path.join(self.tmp, "p51a"), dex=dex)
+        r = self.run_cli("validate", old)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("minHost", r.stderr)
+        ok = make_pkg(os.path.join(self.tmp, "p51b"), manifest=dict(MANIFEST, minHost=77), dex=dex)
+        r = self.run_cli("validate", ok)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_51_host_calls_need_min_host(self):
+        dex = fake_dex(b"Lcom/example/hello/HelloModule;"
+                       b"Lneel/nex/player/modules/host/NexModule;"
+                       b"\x0eplayerSetBrightness\x00")
+        r = self.run_cli("validate", make_pkg(os.path.join(self.tmp, "p51c"), dex=dex))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("minHost", r.stderr)
+
 if __name__ == "__main__":
     unittest.main()

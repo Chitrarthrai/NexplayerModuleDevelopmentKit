@@ -40,6 +40,7 @@ behind those summaries.
 - [Manifest contract](#manifest-contract)
 - [Entry point: NexModule](#entry-point-nexmodule)
 - [Host slots: ModuleHost](#host-slots-modulehost)
+- [NexPlayer 5.1 additions (minHost 77)](#nexplayer-51-additions-minhost-77)
 - [Permissions: disclosure, not Android permissions](#permissions-disclosure-not-android-permissions)
 - [The optional `slots` manifest field](#the-optional-slots-manifest-field)
 - [Forbidden imports and rules](#forbidden-imports-and-rules)
@@ -468,6 +469,8 @@ from a clean state:
 | `accent` | Optional `#RRGGBB` tint for the card. Omit or leave empty for the host default. |
 | `permissions` | Array of strings from the [vocabulary below](#permissions-disclosure-not-android-permissions), no duplicates. Declare everything the module uses, nothing it does not. |
 | `slots` | Optional; see [the `slots` field](#the-optional-slots-manifest-field). Host v1 ignores it. |
+| `minHost` | Optional integer: the oldest NexPlayer `versionCode` the module needs. An older host refuses the install with "needs a newer NexPlayer". Required (`77` or more) when the module uses anything in [NexPlayer 5.1 additions](#nexplayer-51-additions-minhost-77); `nxpack` checks the dex for that. |
+| `features` | Optional (5.1, needs `minHost` 77): up to 16 `{"id", "name", "default"}` objects. The host shows one switch per feature and stores the choice; see [Feature switches](#feature-switches). Ids `[a-z0-9_-]`, 1–32 chars, unique; names ≤ 64 chars; `default` true or false (true when omitted). |
 
 Unknown fields are ignored by the current host reader and
 flagged as warnings by `nxpack validate`; do not rely on them.
@@ -645,6 +648,76 @@ are part of the contract and may be referenced freely.
 `ModuleHost.CONTRACT_VERSION` is `1`. Nothing else under
 `neel.nex.player.*` is contract.
 
+## NexPlayer 5.1 additions (minHost 77)
+
+NexPlayer 5.1.0 (`versionCode` 77) added to contract v1 without
+changing its number; the host refuses any contract number but its
+own, so a bump would lock out every installed module. Instead, a
+module that uses anything below declares `"minHost": 77`: older
+hosts then refuse it with a clear message rather than crashing at
+the first call. `nxpack validate` fails a package whose dex uses
+these types or calls without it.
+
+### Feature switches
+
+Declare `features` in the manifest. The host shows a **Features**
+pill on the module's card (labelled **Settings** if the module
+also has a settings page) that opens one switch per feature, and
+stores the state itself; it is wiped when the module is deleted.
+
+| Call | Purpose |
+|---|---|
+| `featureEnabled(Context, featureId)` | Whether the user has it on. An id the manifest doesn't declare is always off. |
+| `registerFeatureEvents(FeatureEvents)` | Hear `onFeatureToggled(id, on)` on the main thread; `null` unregisters. |
+
+Every host slot below names a feature, and the host only calls
+it while that feature is on, so a module can't bypass the switch.
+
+### Player controls: `NexModulePlayerControls` (permission `player-controls`)
+
+Optional interface on the entry class (extends `NexModule`). The
+host ignores it unless the manifest declares `player-controls`.
+
+| Method | Purpose |
+|---|---|
+| `playerDragFeature(side)` | Feature id gating one-finger vertical swipes on `SIDE_LEFT` / `SIDE_RIGHT` of the video, or `null`. |
+| `onPlayerDrag(player, side, phase, fraction)` | `PHASE_START` / `PHASE_MOVE` / `PHASE_END`; `fraction` = upward travel since touch-down in video heights (−1..1). Swipes start more than 48 dp from the screen edges, must be more vertical than horizontal, and never fire while the player is locked or pinching. |
+| `playerToolButtons()` | Up to 3 `ToolButton(id, label, iconAsset, featureId)` at the start of the player's tool row. The icon is a signed `assets/` PNG, white glyph, tinted by the host. |
+| `onToolButton(player, id)` | A button was tapped. |
+
+Host calls for the player (`false`/`-1` anywhere but the player):
+`playerSetBrightness(player, 0..1 or <0 = system)` changes only
+the player window, never the system setting; `playerBrightness`;
+`playerShowChip(player, text)`; `playerSetInputLocked` /
+`playerInputLocked`. Volume needs no host call:
+`AudioManager.STREAM_MUSIC` from the module.
+
+### Player events (permission `player-events`)
+
+`registerPlayerEvents(PlayerEvents)` returns false unless the
+manifest declares `player-events`. `onStart(uri, title, durationMs)`,
+`onPosition(posMs)` (at most once a second), `onStop(posMs,
+completed)`. URIs never carry a login, query or fragment: an SMB
+file arrives as `smb://host/share/path`. Also `playerSeek(player,
+ms)`, `playerPosition(player)` and `playerAddSubtitle(player,
+file, select)` for a `.srt/.ass/.ssa/.vtt/.sub` file of at most
+5 MiB that the module wrote to its private storage.
+
+### Folder listings: `NexModuleBrowser` (permission `listing`)
+
+The host ignores the interface unless the manifest declares
+`listing`. `browserFeature()` gates it; `hideFromListing(uris)` and
+`listingBadges(uris)` run once per folder listing on a background
+thread with login-free URIs. A module can only hide or label
+listed entries, never add one; badges show up to 12 characters,
+and the host's own Up next / Resume / Watched badges win. Keep it
+fast: the listing waits.
+
+### Settings page: `NexModuleSettings`
+
+`createSettings(activity)` returns a view shown under the
+module's feature switches, from its card on the Modules page.
+
 
 ## Permissions: disclosure, not Android permissions
 
@@ -695,6 +768,9 @@ vocabulary (unknown strings fail `nxpack validate`):
 | `network-state` | reads Wi-Fi LAN state | `networkState` |
 | `lan-server` | listens for connections on the local network | module sockets + service proxy |
 | `theme` | applies an app-wide theme | `applyModuleTheme` / `applyUserTheme*` |
+| `player-controls` | adds swipes, tool buttons, brightness or lock to the video player (5.1; required: the host ignores the interface without it) | `NexModulePlayerControls` |
+| `player-events` | is told what plays and where (5.1; required: the host refuses the listener without it) | `registerPlayerEvents` |
+| `listing` | sees and hides or labels entries in folder listings (5.1; required: the host ignores the interface without it) | `NexModuleBrowser` |
 
 Notes on individual strings:
 
@@ -720,8 +796,9 @@ Notes on individual strings:
 ## The optional `slots` manifest field
 
 `slots` is an optional manifest array naming the host surfaces
-a module claims, from `screen`, `item-menu`, `theme` and
-`foreground-service`. Host v1 ignores the field — claiming a
+a module claims, from `screen`, `item-menu`, `theme`,
+`foreground-service`, and (5.1) `player-controls`, `listing` and
+`settings`. Host v1 ignores the field — claiming a
 slot there reserves nothing, and the item-menu slot still goes
 to the first installed module offering a label — but
 `nxpack validate` checks the vocabulary when the field is

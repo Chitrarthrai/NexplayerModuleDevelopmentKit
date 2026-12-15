@@ -365,4 +365,59 @@ public interface ModuleHost {
     /** Show the biometric prompt; callback on the main thread. */
     void authenticateBiometric(Activity activity, String title, String subtitle,
                                BiometricCallback callback);
+
+    // ---- feature switches (5.1, additive; declare "minHost") ----
+    /** Told when the user flips one of the module's feature
+     *  switches. Called on the main thread. */
+    interface FeatureEvents {
+        void onFeatureToggled(String featureId, boolean enabled);
+    }
+    /** Whether the user has this feature on. The manifest's
+     *  "features" list gives the ids and defaults; an id the manifest
+     *  doesn't declare is always off. The host shows the switches
+     *  (Modules page, Features pill) and stores the state; it is
+     *  wiped when the module is deleted. */
+    boolean featureEnabled(Context context, String featureId);
+    /** One listener per module; null unregisters. */
+    void registerFeatureEvents(FeatureEvents events);
+
+    // ---- video player (5.1, additive; declare "minHost") ----
+    // These act only on the player screen (the Activity passed to
+    // NexModulePlayerControls callbacks) and return false/-1
+    // anywhere else.
+    /** Brightness of the player window only, 0..1; a negative value
+     *  goes back to the system brightness. The system setting is
+     *  never changed, and closing the player ends it. */
+    boolean playerSetBrightness(Activity player, float level);
+    /** Current player-window brightness 0..1 (the system level when
+     *  the window follows it), or -1 if unknown. */
+    float playerBrightness(Activity player);
+    /** Short message in the player's centre chip ("☀ 62 %"). */
+    boolean playerShowChip(Activity player, String text);
+    /** Lock or unlock the player's controls: while locked, taps,
+     *  pinches, double-tap seeks and module swipes do nothing, and a
+     *  tap shows the host's unlock button. */
+    boolean playerSetInputLocked(Activity player, boolean locked);
+    boolean playerInputLocked(Activity player);
+
+    /** Playback events. Needs "player-events" in the manifest's
+     *  permissions (shown on the install warning). URIs never carry a
+     *  login, query or fragment: an SMB file arrives as
+     *  smb://host/share/path. Called on the main thread; positions at
+     *  most once a second. */
+    interface PlayerEvents {
+        void onStart(String uri, String title, long durationMs);
+        void onPosition(long posMs);
+        /** completed = the file played to its end. */
+        void onStop(long posMs, boolean completed);
+    }
+    /** One listener per module; null unregisters. False when the
+     *  manifest lacks "player-events". */
+    boolean registerPlayerEvents(PlayerEvents events);
+    /** Seek the player, clamped to the file; false elsewhere. */
+    boolean playerSeek(Activity player, long posMs);
+    long playerPosition(Activity player);
+    /** Add a subtitle file the module wrote to its own private storage
+     *  (.srt .ass .ssa .vtt .sub, at most 5 MiB). */
+    boolean playerAddSubtitle(Activity player, java.io.File file, boolean select);
 }
