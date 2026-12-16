@@ -682,13 +682,17 @@ host ignores it unless the manifest declares `player-controls`.
 |---|---|
 | `playerDragFeature(side)` | Feature id gating one-finger vertical swipes on `SIDE_LEFT` / `SIDE_RIGHT` of the video, or `null`. |
 | `onPlayerDrag(player, side, phase, fraction)` | `PHASE_START` / `PHASE_MOVE` / `PHASE_END`; `fraction` = upward travel since touch-down in video heights (−1..1). Swipes start more than 48 dp from the screen edges, must be more vertical than horizontal, and never fire while the player is locked or pinching. |
-| `playerToolButtons()` | Up to 3 `ToolButton(id, label, iconAsset, featureId)` at the start of the player's tool row. The icon is a signed `assets/` PNG, white glyph, tinted by the host. |
+| `playerToolButtons()` | Up to 3 `ToolButton(id, label, iconAsset, featureId[, replaces])`. With `replaces` set to `TOOL_LOCK`, `TOOL_ASPECT`, `TOOL_SPEED`, `TOOL_SLEEP` or `TOOL_ROTATE`, the button takes that player button's exact place and hides it while the feature is on; with `iconAsset` null it wears the player's own icon. The first module to claim a player button gets it; a button naming an unknown or taken one is not shown. Other buttons go after the player's own and need an icon: a signed `assets/` PNG, white glyph, tinted by the host. |
 | `onToolButton(player, id)` | A button was tapped. |
 
 Host calls for the player (`false`/`-1` anywhere but the player):
 `playerSetBrightness(player, 0..1 or <0 = system)` changes only
 the player window, never the system setting; `playerBrightness`;
-`playerShowChip(player, text)`; `playerSetInputLocked` /
+`playerShowChip(player, text)`; `playerShowLevel(player, LEVEL_BRIGHTNESS or
+LEVEL_VOLUME, 0..1)` shows a small bar that fills from the bottom,
+with the icon and percentage (brightness on the left edge, volume on
+the right) and hides itself shortly after the last call;
+`playerSetInputLocked` /
 `playerInputLocked`. Volume needs no host call:
 `AudioManager.STREAM_MUSIC` from the module.
 
