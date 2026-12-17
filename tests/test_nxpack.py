@@ -287,6 +287,17 @@ class NxpackTest(unittest.TestCase):
         r = self.run_cli("validate", ok)
         self.assertEqual(r.returncode, 0, r.stderr)
 
+    def test_51_track_actions_type_allowed_with_min_host(self):
+        dex = fake_dex(b"Lcom/example/hello/HelloModule;"
+                       b"Lneel/nex/player/modules/host/NexModuleTrackActions;"
+                       b"Lneel/nex/player/modules/host/NexModuleTrackActions$TrackAction;")
+        r = self.run_cli("validate", make_pkg(os.path.join(self.tmp, "p51t"), dex=dex))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("minHost", r.stderr)
+        ok = make_pkg(os.path.join(self.tmp, "p51u"), manifest=dict(MANIFEST, minHost=77), dex=dex)
+        r = self.run_cli("validate", ok)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
     def test_51_host_calls_need_min_host(self):
         dex = fake_dex(b"Lcom/example/hello/HelloModule;"
                        b"Lneel/nex/player/modules/host/NexModule;"

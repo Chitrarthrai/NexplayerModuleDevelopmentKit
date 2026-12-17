@@ -705,7 +705,24 @@ completed)`. URIs never carry a login, query or fragment: an SMB
 file arrives as `smb://host/share/path`. Also `playerSeek(player,
 ms)`, `playerPosition(player)` and `playerAddSubtitle(player,
 file, select)` for a `.srt/.ass/.ssa/.vtt/.sub` file of at most
-5 MiB that the module wrote to its private storage.
+5 MiB that the module wrote to its private storage (a file outside
+`Context.getFilesDir()` is refused).
+
+If the object you register also implements
+`ModuleHost.PlayerScreenEvents`, the host calls
+`onPlayerScreenStart(player, uri, title)` right after `onStart`,
+with the player activity, so the module can call the player
+methods above as a file starts (for example to re-attach a
+subtitle it saved for that file).
+
+### Subtitle panel rows: `NexModuleTrackActions`
+
+Needs the `player-controls` permission. `subtitleActions()` returns
+rows (`TrackAction(id, label, featureId)`) shown under the subtitle
+tracks of the player's Audio & Subtitles panel, each only while its
+feature is on. Ids match `[a-z0-9_-]{1,32}`; labels show up to 40
+characters. A tap closes the panel, then calls
+`onTrackAction(player, id)` on the main thread. Phones only.
 
 ### Folder listings: `NexModuleBrowser` (permission `listing`)
 
