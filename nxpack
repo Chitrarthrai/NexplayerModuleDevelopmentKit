@@ -66,7 +66,7 @@ KNOWN_PERMISSIONS = {
     "image-picker", "play-for-me", "item-menu", "theme",
     "lan-server", "foreground-service", "network-state",
     # NexPlayer 5.1 (host versionCode 77):
-    "player-controls", "player-events", "listing",
+    "player-controls", "player-events", "listing", "app-update",
 }
 KNOWN_SLOTS = {"screen", "item-menu", "theme", "foreground-service",
                "player-controls", "listing", "settings"}
@@ -90,6 +90,15 @@ HOST_51_METHODS = {
     "playerBrightness", "playerShowChip", "playerSetInputLocked",
     "playerInputLocked", "registerPlayerEvents", "playerSeek",
     "playerPosition", "playerAddSubtitle", "playerShowLevel",
+    "setAttention", "installAppUpdate",
+}
+# 5.1 nested contract types (the ModuleHost entry already allows them;
+# listed here so their use requires minHost).
+CONTRACT_51_NESTED = {
+    "neel.nex.player.modules.host.ModuleHost$AppEvents",
+    "neel.nex.player.modules.host.ModuleHost$PlayerEvents",
+    "neel.nex.player.modules.host.ModuleHost$PlayerScreenEvents",
+    "neel.nex.player.modules.host.ModuleHost$FeatureEvents",
 }
 FEATURE_ID_RE = re.compile(r"[a-z0-9][a-z0-9_-]{0,31}\Z")
 MAX_FEATURES = 16
@@ -327,9 +336,12 @@ def needs_host_51(dex):
     for raw in re.findall(rb"[\x20-\x7e]{8,}", dex):
         s = raw.decode("ascii")
         for desc in re.findall(r"L([A-Za-z_$][\w$/]*);", s):
-            base = desc.replace("/", ".").split("$")[0]
+            full = desc.replace("/", ".")
+            base = full.split("$")[0]
             if base in CONTRACT_51_TYPES:
                 used.add(base.rsplit(".", 1)[1])
+            if full in CONTRACT_51_NESTED:
+                used.add(full.rsplit(".", 1)[1])
         if s in HOST_51_METHODS:
             used.add(s)
     return sorted(used)

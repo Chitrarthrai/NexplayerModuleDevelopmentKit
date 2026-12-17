@@ -1051,6 +1051,21 @@ rebuilt file with the same version but different bytes breaks
 the checksum story and confuses update testing.
 
 
+## App start, attention dot, self-update (5.1)
+
+Needs `"minHost": 77`.
+
+- **`ModuleHost.AppEvents`**: let your `NexModule` class implement it. `onAppStart(Context app)`
+  - is called once per app process when NexPlayer opens, and only while Modules are on;
+  - runs on the main thread: start your own thread for network or disk work;
+  - needs no permission.
+- **`host.setAttention(context, on)`** shows a red dot on the Modules tab and on your module's card. Use it for something the user should act on, such as an update waiting. It's cleared when your module is deleted.
+- **`host.installAppUpdate(activity, apk)`** hands an update of **NexPlayer itself** to Android's installer.
+  - It needs `"app-update"` in `permissions`.
+  - The file must sit in `new File(context.getFilesDir(), "updates")`.
+  - It must be NexPlayer's own package, signed with NexPlayer's own key. Anything else is refused.
+  - Returns `null` once the installer opens, otherwise a plain-words reason to show the user.
+
 ## Install, update and delete lifecycle
 
 ### Install

@@ -306,5 +306,24 @@ class NxpackTest(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn("minHost", r.stderr)
 
+    def test_51_app_update_permission_and_methods(self):
+        m = dict(MANIFEST, minHost=77, permissions=["app-update"])
+        self.assertEqual(nx.validate_manifest(m), [])
+        for name in (b"\x0cinstallAppUpdate\x00", b"\x0csetAttention\x00"):
+            dex = fake_dex(b"Lcom/example/hello/HelloModule;"
+                           b"Lneel/nex/player/modules/host/NexModule;" + name)
+            r = self.run_cli("validate", make_pkg(os.path.join(self.tmp, "pau%d" % len(name)), dex=dex))
+            self.assertEqual(r.returncode, 1, name)
+            self.assertIn("minHost", r.stderr)
+        dex = fake_dex(b"Lcom/example/hello/HelloModule;"
+                       b"Lneel/nex/player/modules/host/ModuleHost$AppEvents;")
+        r = self.run_cli("validate", make_pkg(os.path.join(self.tmp, "pae"), dex=dex))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("minHost", r.stderr)
+        ok = make_pkg(os.path.join(self.tmp, "pae77"),
+                      manifest=dict(MANIFEST, minHost=77, permissions=["app-update"]), dex=dex)
+        r = self.run_cli("validate", ok)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
 if __name__ == "__main__":
     unittest.main()

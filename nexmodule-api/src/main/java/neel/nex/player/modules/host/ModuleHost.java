@@ -425,6 +425,27 @@ public interface ModuleHost {
     interface PlayerScreenEvents {
         void onPlayerScreenStart(Activity player, String uri, String title);
     }
+    /** 5.1: the module object itself may implement this to hear that
+     *  the app opened (Home/launcher), at most once per app process and
+     *  only while Modules are on. Called on the main thread: do network
+     *  or disk work on your own thread. Carries no data, so it needs no
+     *  permission. */
+    interface AppEvents {
+        void onAppStart(android.content.Context app);
+    }
+    /** 5.1: ask for the user's attention (true) or drop the request
+     *  (false): a red dot on the Modules tab and on this module's card.
+     *  Scoped to this module; cleared when it is deleted. False when
+     *  context is null. */
+    boolean setAttention(android.content.Context context, boolean on);
+    /** 5.1: hand an update of NexPlayer ITSELF to Android's installer.
+     *  Needs "app-update" in the manifest's permissions. The file must
+     *  be inside new File(activity.getFilesDir(), "updates") and must be
+     *  this app's package signed with this app's key; any other APK is
+     *  refused. Returns null once the system installer opens, else a
+     *  plain-words reason (also when "Install unknown apps" still has
+     *  to be allowed: Settings opens, tap Install again after). */
+    String installAppUpdate(Activity activity, java.io.File apk);
     /** One listener per module; null unregisters. False when the
      *  manifest lacks "player-events". */
     boolean registerPlayerEvents(PlayerEvents events);
