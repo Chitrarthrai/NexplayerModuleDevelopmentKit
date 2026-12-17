@@ -1056,7 +1056,7 @@ the checksum story and confuses update testing.
 Needs `"minHost": 77`.
 
 - **`ModuleHost.AppEvents`**: let your `NexModule` class implement it. `onAppStart(Context app)`
-  - is called once per app process when NexPlayer opens, and only while Modules are on;
+  - is called each time NexPlayer's Home or launcher screen is created, and only while Modules are on, so it can come several times a day (keep your own once-a-day and in-flight guard);
   - runs on the main thread: start your own thread for network or disk work;
   - needs no permission.
 - **`host.setAttention(context, on)`** shows a red dot on the Modules tab and on your module's card. Use it for something the user should act on, such as an update waiting. It's cleared when your module is deleted.
