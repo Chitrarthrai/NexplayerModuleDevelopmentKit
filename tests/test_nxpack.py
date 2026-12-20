@@ -325,6 +325,29 @@ class NxpackTest(unittest.TestCase):
             if code:
                 self.assertIn("78", r.stderr)
 
+    def test_lan_media_permission_known(self):
+        r = self.run_cli("validate", make_pkg(os.path.join(self.tmp, "plan"),
+                         manifest=dict(MANIFEST, minHost=79, permissions=["lan-media"])))
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_network_source_hook_needs_host_53(self):
+        dex = fake_dex(b"Lcom/example/hello/HelloModule;"
+                       b"Lneel/nex/player/modules/host/NexModuleNetworkSource;")
+        for mh, code in ((78, 1), (79, 0)):
+            r = self.run_cli("validate", make_pkg(os.path.join(self.tmp, "p53n%d" % mh),
+                             manifest=dict(MANIFEST, minHost=mh), dex=dex))
+            self.assertEqual(r.returncode, code, (mh, r.stderr))
+            if code:
+                self.assertIn("79", r.stderr)
+
+    def test_53_lan_calls_need_min_host_79(self):
+        for name in (b"\x11lanStartDiscovery\x00", b"\x07lanList\x00", b"\x12refreshNetworkRows\x00"):
+            dex = fake_dex(b"Lcom/example/hello/HelloModule;" + name)
+            r = self.run_cli("validate", make_pkg(os.path.join(self.tmp, "p53c%d" % len(name)),
+                             manifest=dict(MANIFEST, minHost=78), dex=dex))
+            self.assertEqual(r.returncode, 1, (name, r.stderr))
+            self.assertIn("79", r.stderr)
+
     def test_52_host_calls_and_types_need_min_host_78(self):
         items = (b"\x10readMediaDetails\x00", b"\x12playerMediaDetails\x00",
                  b"\x0eplayerNotifyAt\x00", b"\x0bplayerPause\x00", b"\x0aplayerPlay\x00",

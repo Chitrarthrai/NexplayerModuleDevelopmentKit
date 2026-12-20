@@ -69,6 +69,8 @@ KNOWN_PERMISSIONS = {
     "player-controls", "player-events", "listing", "app-update",
     # NexPlayer 5.2 (host versionCode 78):
     "item-actions", "media-info",
+    # NexPlayer 5.3 (host versionCode 79):
+    "lan-media",
 }
 KNOWN_SLOTS = {"screen", "item-menu", "theme", "foreground-service",
                "player-controls", "listing", "settings", "item-actions"}
@@ -119,6 +121,24 @@ CONTRACT_52_NESTED = {
     "neel.nex.player.modules.host.ModuleHost$DetailsCallback",
     "neel.nex.player.modules.host.ModuleHost$PositionAlarm",
 }
+# NexPlayer 5.3 added more to contract v1 (LAN media for network
+# sources such as DLNA): a module using any of it must declare
+# "minHost": 79.
+HOST_53 = 79
+CONTRACT_53_TYPES = {
+    "neel.nex.player.modules.host.NexModuleNetworkSource",
+}
+HOST_53_METHODS = {
+    "lanStartDiscovery", "lanList", "refreshNetworkRows",
+}
+CONTRACT_53_NESTED = {
+    "neel.nex.player.modules.host.ModuleHost$LanServer",
+    "neel.nex.player.modules.host.ModuleHost$LanDiscoveryListener",
+    "neel.nex.player.modules.host.ModuleHost$LanDiscovery",
+    "neel.nex.player.modules.host.ModuleHost$LanEntry",
+    "neel.nex.player.modules.host.ModuleHost$LanListCallback",
+    "neel.nex.player.modules.host.NexModuleNetworkSource$NetworkRow",
+}
 FEATURE_ID_RE = re.compile(r"[a-z0-9][a-z0-9_-]{0,31}\Z")
 MAX_FEATURES = 16
 # The only host types a module may reference. Everything else
@@ -133,6 +153,7 @@ CONTRACT_TYPES = {
     "neel.nex.player.modules.host.NexModuleTrackActions",
     "neel.nex.player.modules.host.NexModuleItemActions",
     "neel.nex.player.modules.host.NexModuleMediaInfo",
+    "neel.nex.player.modules.host.NexModuleNetworkSource",
 }
 
 ID_RE = re.compile(r"[a-z0-9][a-z0-9._-]{1,63}\Z")
@@ -353,7 +374,8 @@ def scan_source(text, own, where):
 
 def _contract_uses(dex, types, nested, methods):
     used = set()
-    for raw in re.findall(rb"[\x20-\x7e]{8,}", dex):
+    # 7: the shortest contract name is lanList (5.3).
+    for raw in re.findall(rb"[\x20-\x7e]{7,}", dex):
         s = raw.decode("ascii")
         for desc in re.findall(r"L([A-Za-z_$][\w$/]*);", s):
             full = desc.replace("/", ".")
@@ -377,6 +399,11 @@ def needs_host_52(dex):
     return _contract_uses(dex, CONTRACT_52_TYPES, CONTRACT_52_NESTED, HOST_52_METHODS)
 
 
+def needs_host_53(dex):
+    """Contract 5.3 types or host calls the dex uses, if any."""
+    return _contract_uses(dex, CONTRACT_53_TYPES, CONTRACT_53_NESTED, HOST_53_METHODS)
+
+
 def min_host_hits(manifest, dex):
     hits = []
     min_host = manifest.get("minHost", 0)
@@ -388,6 +415,10 @@ def min_host_hits(manifest, dex):
     if used and min_host < HOST_52:
         hits.append("classes.dex uses NexPlayer 5.2 contract additions (%s): "
                     "declare \"minHost\": %d in manifest.json" % (", ".join(used), HOST_52))
+    used = needs_host_53(dex)
+    if used and min_host < HOST_53:
+        hits.append("classes.dex uses NexPlayer 5.3 contract additions (%s): "
+                    "declare \"minHost\": %d in manifest.json" % (", ".join(used), HOST_53))
     return hits
 
 
