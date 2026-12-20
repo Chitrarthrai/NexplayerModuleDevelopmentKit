@@ -799,6 +799,40 @@ feature on serves that place:
 Without such a module, or when your code throws, both places are the
 host's own.
 
+### Network rows and LAN media: `NexModuleNetworkSource` (permission `lan-media`, 5.3)
+
+Needs `"minHost": 79`. A module that implements it, declares
+`lan-media` and has its feature on adds rows to the Network list,
+after the saved SMB servers:
+
+- `networkFeature()`: the feature that switches your rows.
+- `onNetworkVisible(context, visible)`: the Network list came on
+  screen or left it. Start and stop searching here, nowhere else.
+- `networkRows(context)`: your rows now (`NetworkRow(id, title,
+  subtitle, folderUri)`). Called on the main thread when the list
+  loads: no I/O. Call `host.refreshNetworkRows()` when they change.
+- `listFolder(context, folderUri, callback)`: the user opened a row
+  or one of your folders. Answer with `LanEntry` items (kind
+  `folder`, `video`, `audio`), or an error text. The host shows them
+  in its own browser, read-only: no copy, move, delete or rename;
+  files play by their URI.
+- `onForgetRow(context, rowId)`: the user long-pressed a row and
+  chose Forget.
+
+The host does the networking, with libVLC, so your module needs no
+HTTP code:
+
+- `host.lanStartDiscovery(context, listener)` finds UPnP / DLNA
+  media servers (`LanServer(id, name, uri)`, the id is the server's
+  UDN). Servers already found are replayed to a new listener. Call
+  `stop()` on the handle when Network leaves the screen.
+- `host.lanList(context, uri, callback)` lists one UPnP folder
+  (15 s timeout, callback on the main thread). Only `upnp://` or
+  `http://` links to a private or link-local IP address are allowed.
+
+Without `lan-media` discovery does nothing and `lanList` answers
+"Not allowed".
+
 ### Position alarm: `playerNotifyAt` (permission `player-events`)
 
 `playerNotifyAt(player, posMs, alarm)` calls `alarm.onReached(player,
@@ -872,6 +906,7 @@ vocabulary (unknown strings fail `nxpack validate`):
 | `listing` | sees and hides or labels entries in folder listings (5.1; required: the host ignores the interface without it) | `NexModuleBrowser` |
 | `item-actions` | adds rows to the file and folder ⋮ menu and sees the path of items it is used on (5.2; required: the host ignores the interface without it) | `NexModuleItemActions` |
 | `media-info` | reads the tracks and details of files, and may add a part to Details and take over the player's Video information (5.2; required) | `readMediaDetails` / `playerMediaDetails` / `NexModuleMediaInfo` |
+| `lan-media` | finds media servers on the Wi-Fi and lists their folders, and may add rows to the Network list (5.3; required) | `lanStartDiscovery` / `lanList` / `NexModuleNetworkSource` |
 
 Notes on individual strings:
 
