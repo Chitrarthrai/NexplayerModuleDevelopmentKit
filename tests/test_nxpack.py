@@ -315,6 +315,16 @@ class NxpackTest(unittest.TestCase):
                 self.assertIn("minHost", r.stderr)
                 self.assertIn("78", r.stderr)
 
+    def test_media_info_hook_needs_host_52(self):
+        dex = fake_dex(b"Lcom/example/hello/HelloModule;"
+                       b"Lneel/nex/player/modules/host/NexModuleMediaInfo;")
+        for mh, code in ((77, 1), (78, 0)):
+            r = self.run_cli("validate", make_pkg(os.path.join(self.tmp, "p52m%d" % mh),
+                             manifest=dict(MANIFEST, minHost=mh), dex=dex))
+            self.assertEqual(r.returncode, code, (mh, r.stderr))
+            if code:
+                self.assertIn("78", r.stderr)
+
     def test_52_host_calls_and_types_need_min_host_78(self):
         items = (b"\x10readMediaDetails\x00", b"\x12playerMediaDetails\x00",
                  b"\x0eplayerNotifyAt\x00", b"\x0bplayerPause\x00", b"\x0aplayerPlay\x00",

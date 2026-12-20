@@ -781,6 +781,24 @@ video adds `width`, `height`, `frameRateNum/Den`, `sarNum/Den`,
 `orientation`; audio adds `channels`, `sampleRate`. There is no HDR
 field: libVLC 3 doesn't report it.
 
+### Details part and Video information: `NexModuleMediaInfo` (permission `media-info`)
+
+An optional interface for the module object. The first installed
+module that implements it, declares `media-info` and has the place's
+feature on serves that place:
+
+- `detailsFeature()` / `createDetailsView(activity, uri, displayName)`:
+  your view goes under the rows of the file Details screen, for video
+  and audio files (local, USB and SMB; `uri` has no login, query or
+  fragment). Return `null` to add nothing; read slowly off the main
+  thread and fill the view later.
+- `videoInfoFeature()` / `onVideoInfo(player)`: the player's
+  ⋯ → Video information was tapped. Return `true` when you showed
+  something; `false` shows the host's own dialog.
+
+Without such a module, or when your code throws, both places are the
+host's own.
+
 ### Position alarm: `playerNotifyAt` (permission `player-events`)
 
 `playerNotifyAt(player, posMs, alarm)` calls `alarm.onReached(player,
@@ -853,7 +871,7 @@ vocabulary (unknown strings fail `nxpack validate`):
 | `player-events` | is told what plays and where (5.1; required: the host refuses the listener without it) | `registerPlayerEvents` |
 | `listing` | sees and hides or labels entries in folder listings (5.1; required: the host ignores the interface without it) | `NexModuleBrowser` |
 | `item-actions` | adds rows to the file and folder ⋮ menu and sees the path of items it is used on (5.2; required: the host ignores the interface without it) | `NexModuleItemActions` |
-| `media-info` | reads the tracks and details of files (5.2; required: the host refuses the read without it) | `readMediaDetails` / `playerMediaDetails` |
+| `media-info` | reads the tracks and details of files, and may add a part to Details and take over the player's Video information (5.2; required) | `readMediaDetails` / `playerMediaDetails` / `NexModuleMediaInfo` |
 
 Notes on individual strings:
 
