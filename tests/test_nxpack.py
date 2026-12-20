@@ -298,6 +298,42 @@ class NxpackTest(unittest.TestCase):
         r = self.run_cli("validate", ok)
         self.assertEqual(r.returncode, 0, r.stderr)
 
+    # ---- NexPlayer 5.2 (host versionCode 78) contract additions ----
+    def test_52_permissions_known(self):
+        m = dict(MANIFEST, minHost=78, permissions=["item-actions", "media-info"])
+        self.assertEqual(nx.validate_manifest(m), [])
+
+    def test_52_item_actions_type_needs_min_host_78(self):
+        dex = fake_dex(b"Lcom/example/hello/HelloModule;"
+                       b"Lneel/nex/player/modules/host/NexModuleItemActions;"
+                       b"Lneel/nex/player/modules/host/NexModuleItemActions$ItemAction;")
+        for mh, code in ((0, 1), (77, 1), (78, 0)):
+            r = self.run_cli("validate", make_pkg(os.path.join(self.tmp, "p52i%d" % mh),
+                             manifest=dict(MANIFEST, minHost=mh) if mh else MANIFEST, dex=dex))
+            self.assertEqual(r.returncode, code, (mh, r.stderr))
+            if code:
+                self.assertIn("minHost", r.stderr)
+                self.assertIn("78", r.stderr)
+
+    def test_52_host_calls_and_types_need_min_host_78(self):
+        items = (b"\x10readMediaDetails\x00", b"\x12playerMediaDetails\x00",
+                 b"\x0eplayerNotifyAt\x00", b"\x0bplayerPause\x00", b"\x0aplayerPlay\x00",
+                 b"\x0fplayerIsPlaying\x00", b"\x0fplayerStepFrame\x00",
+                 b"Lneel/nex/player/modules/host/ModuleHost$MediaDetails;",
+                 b"Lneel/nex/player/modules/host/ModuleHost$Track;",
+                 b"Lneel/nex/player/modules/host/ModuleHost$DetailsCallback;",
+                 b"Lneel/nex/player/modules/host/ModuleHost$PositionAlarm;")
+        for i, item in enumerate(items):
+            dex = fake_dex(b"Lcom/example/hello/HelloModule;"
+                           b"Lneel/nex/player/modules/host/NexModule;" + item)
+            r = self.run_cli("validate", make_pkg(os.path.join(self.tmp, "p52c%d" % i),
+                             manifest=dict(MANIFEST, minHost=77), dex=dex))
+            self.assertEqual(r.returncode, 1, item)
+            self.assertIn("78", r.stderr)
+            r = self.run_cli("validate", make_pkg(os.path.join(self.tmp, "p52d%d" % i),
+                             manifest=dict(MANIFEST, minHost=78), dex=dex))
+            self.assertEqual(r.returncode, 0, (item, r.stderr))
+
     def test_51_host_calls_need_min_host(self):
         dex = fake_dex(b"Lcom/example/hello/HelloModule;"
                        b"Lneel/nex/player/modules/host/NexModule;"

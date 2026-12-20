@@ -492,7 +492,7 @@ no-op is fine where the module genuinely has nothing to do.
 | `onScreenResume()` / `onScreenPause()` | Screen lifecycle forwarding. Refresh state that may have changed while paused; stop screen-only work on pause. |
 | `onBackPressed()` | Return `true` if the module consumed Back (e.g. navigated up a folder); `false` lets the host leave the screen. |
 | `onActivityResult(requestCode, resultCode, data)` | Results of host pickers launched through `ModuleHost`. Match on the request code you passed; handle cancellation (`resultCode` not OK, `data` null) without crashing or half-applying state. |
-| `itemMenuLabel()` | Label for the file item-menu slot, or `null` for no menu entry. Only the first installed module offering a label gets the slot — design as if it may not be yours, and keep the feature reachable from your screen. |
+| `itemMenuLabel()` | Label for the file item-menu slot, or `null` for no menu entry. On NexPlayer 5.1 only the first installed module offering a label gets the slot; from 5.2 every module's row shows. Local items only, lock icon. For your own icon, SMB items or several rows, use `NexModuleItemActions` (5.2). |
 | `onItemMenu(activity, root, isDirectory, displayName, onDone)` | The user chose your item-menu entry for a file/folder. `root` is the file or folder, `displayName` its shown name. Call `onDone` when finished so the host can refresh — including on failure paths. |
 | `removalPrompt(activity)` | Delete confirmation text, or `null` for the generic prompt. A module holding user data must explain what happens to it (deleted, restored, or kept for reinstall). |
 | `onRemove(activity, progress, errorOut)` | Delete hook, run on a background thread before the `.nx` is removed. Report progress through `progress`, put a human reason in `errorOut[0]` on failure, and return `{ok, failed}` counts; any failure keeps the module installed and its data untouched. See [Delete](#install-update-and-delete-lifecycle). |
@@ -740,6 +740,66 @@ fast: the listing waits.
 module's feature switches, from its card on the Modules page.
 
 
+## NexPlayer 5.2 additions (minHost 78)
+
+NexPlayer 5.2.0 (`versionCode` 78) adds more to contract v1, the same
+way as 5.1: a module that uses anything below declares
+`"minHost": 78`, and `nxpack validate` fails a package whose dex uses
+these types or calls without it.
+
+### File menu rows: `NexModuleItemActions` (permission `item-actions`)
+
+The host ignores the interface unless the manifest declares
+`item-actions`. `itemActions()` returns rows
+(`ItemAction(id, label, iconAsset, featureId, files, folders)`) for
+the ⋮ menu of files and folders — local, USB and SMB — each only while
+its feature is on. Ids match `[a-z0-9_-]{1,32}`. `iconAsset` is a
+signed `assets/` PNG (white glyph; the host tints it), or `null` for
+the generic module icon. Rows go after the host's own, before
+Details. A tap calls `onItemAction(activity, id, uri, isDirectory,
+displayName, onDone)` on the main thread; `uri` is a local absolute
+path or `smb://host/share/path` with no login, query or fragment.
+
+### File details: `readMediaDetails` (permission `media-info`)
+
+`readMediaDetails(context, uri, callback)` reads a file without
+playing it: a local absolute path, or a login-free `smb://` URI on a
+server NexPlayer already knows (the host adds the login; your module
+never sees it). `content://`, http and anything else is refused with
+"Can't read this file". The read runs off the main thread and gives
+up after 10 s ("Took too long to read this file"); the callback comes
+on the main thread with exactly one of `MediaDetails` or an error.
+One read at a time per module: a newer call replaces an unfinished
+one, whose callback never comes. `playerMediaDetails(player)` returns
+the playing file's details without a new read.
+
+`MediaDetails`: `container` (file extension, upper-case, or ""),
+`durationMs`, `sizeBytes`, `bitrate` (bits/s; 0 = unknown) and
+`tracks`. Each `Track` has `kind` (`video`, `audio`, `subtitle`),
+`codec`, `language`, `description`, `profile`, `level`, `bitrate`;
+video adds `width`, `height`, `frameRateNum/Den`, `sarNum/Den`,
+`orientation`; audio adds `channels`, `sampleRate`. There is no HDR
+field: libVLC 3 doesn't report it.
+
+### Position alarm: `playerNotifyAt` (permission `player-events`)
+
+`playerNotifyAt(player, posMs, alarm)` calls `alarm.onReached(player,
+posMs)` once, within about 50 ms, when playback reaches `posMs` going
+forward. A seek past the point doesn't fire it; it stays set until
+playback reaches it, the file ends or another file starts. One alarm
+per module (a new call replaces it, `null` clears it). For an A-B
+loop, seek to A inside the callback and set the alarm again.
+
+### Playback calls (permission `player-controls`)
+
+`playerPause(player)`, `playerPlay(player)` (through the player's own
+play button, so its icon and resume point stay right),
+`playerIsPlaying(player)`, and `playerStepFrame(player, +1 | -1)`:
+pause, then show the next or previous frame (one frame duration from
+the video's frame rate, 1/25 s if unknown; it can take a moment on
+files with few keyframes). Returns the new position, or -1.
+
+
 ## Permissions: disclosure, not Android permissions
 
 Manifest `permissions` are a **disclosure list**: the strings
@@ -792,6 +852,8 @@ vocabulary (unknown strings fail `nxpack validate`):
 | `player-controls` | adds swipes, tool buttons, brightness or lock to the video player (5.1; required: the host ignores the interface without it) | `NexModulePlayerControls` |
 | `player-events` | is told what plays and where (5.1; required: the host refuses the listener without it) | `registerPlayerEvents` |
 | `listing` | sees and hides or labels entries in folder listings (5.1; required: the host ignores the interface without it) | `NexModuleBrowser` |
+| `item-actions` | adds rows to the file and folder ⋮ menu and sees the path of items it is used on (5.2; required: the host ignores the interface without it) | `NexModuleItemActions` |
+| `media-info` | reads the tracks and details of files (5.2; required: the host refuses the read without it) | `readMediaDetails` / `playerMediaDetails` |
 
 Notes on individual strings:
 
