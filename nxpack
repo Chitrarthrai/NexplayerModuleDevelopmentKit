@@ -73,7 +73,7 @@ KNOWN_PERMISSIONS = {
     "lan-media",
     # NexPlayer 6.x / 7.0 (Cast):
     "cast", "home-actions", "smb-login",
-    # NexPlayer 7.1 (host versionCode 111):
+    # NexPlayer 7.6 (host versionCode 140):
     "profile-lock", "app-backup",
 }
 KNOWN_SLOTS = {"screen", "item-menu", "theme", "foreground-service",
@@ -161,17 +161,17 @@ CONTRACT_CAST_NESTED = {
     "neel.nex.player.modules.host.ModuleHost$CastListener",
     "neel.nex.player.modules.host.ModuleHost$CastSearch",
 }
-# NexPlayer 7.1 added profiles and backup: "minHost": 111. The call
+# NexPlayer 7.6 added profiles and backup: "minHost": 140. The call
 # "profiles" isn't listed, since the word alone is too common; its
 # Profile type gives it away.
-HOST_71 = 111
-CONTRACT_71_TYPES = set()
-HOST_71_METHODS = {
+HOST_76 = 140
+CONTRACT_76_TYPES = set()
+HOST_76_METHODS = {
     "saveProfile", "deleteProfile", "hasProfilePin", "setProfilePin",
     "profileFingerprint", "setProfileFingerprint", "startProfile",
     "createBackup", "openBackup", "restoreBackup",
 }
-CONTRACT_71_NESTED = {
+CONTRACT_76_NESTED = {
     "neel.nex.player.modules.host.ModuleHost$Profile",
     "neel.nex.player.modules.host.ModuleHost$BackupInfo",
 }
@@ -446,9 +446,9 @@ def needs_host_cast(dex):
     return _contract_uses(dex, CONTRACT_CAST_TYPES, CONTRACT_CAST_NESTED, HOST_CAST_METHODS)
 
 
-def needs_host_71(dex):
-    """Contract 7.1 types or host calls the dex uses, if any."""
-    return _contract_uses(dex, CONTRACT_71_TYPES, CONTRACT_71_NESTED, HOST_71_METHODS)
+def needs_host_76(dex):
+    """Contract 7.6 types or host calls the dex uses, if any."""
+    return _contract_uses(dex, CONTRACT_76_TYPES, CONTRACT_76_NESTED, HOST_76_METHODS)
 
 
 def min_host_hits(manifest, dex):
@@ -470,10 +470,10 @@ def min_host_hits(manifest, dex):
     if used and min_host < HOST_CAST:
         hits.append("classes.dex uses NexPlayer 7.0 contract additions (%s): "
                     "declare \"minHost\": %d in manifest.json" % (", ".join(used), HOST_CAST))
-    used = needs_host_71(dex)
-    if used and min_host < HOST_71:
-        hits.append("classes.dex uses NexPlayer 7.1 contract additions (%s): "
-                    "declare \"minHost\": %d in manifest.json" % (", ".join(used), HOST_71))
+    used = needs_host_76(dex)
+    if used and min_host < HOST_76:
+        hits.append("classes.dex uses NexPlayer 7.6 contract additions (%s): "
+                    "declare \"minHost\": %d in manifest.json" % (", ".join(used), HOST_76))
     return hits
 
 

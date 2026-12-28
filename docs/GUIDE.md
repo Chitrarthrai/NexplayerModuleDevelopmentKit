@@ -838,12 +838,13 @@ Without `lan-media` discovery does nothing and `lanList` answers
 Needs `"minHost": 107`. `NexModuleHomeActions` (permission
 `home-actions`) puts one button in Home's header; the `cast...` calls
 (permission `cast`) find TVs and play on them. `host.smbLogin(context,
-host)` (permission `smb-login`) reads a saved server login and, since
-7.1, answers only modules signed with the official NexPlayer key.
+host)` (permission `smb-login`) reads a saved server login. Since
+7.5 it answers only modules signed with the official NexPlayer key, and
+only on the network where the user last signed in to that server.
 
-### Profiles and backup (7.1)
+### Profiles and backup (7.6)
 
-Need `"minHost": 111` **and** the official NexPlayer key; a community
+Need `"minHost": 140` **and** the official NexPlayer key; a community
 module that declares them gets empty answers. They are listed so the
 contract is complete.
 
@@ -934,8 +935,8 @@ vocabulary (unknown strings fail `nxpack validate`):
 | `home-actions` | puts a button in Home's header (7.0; required) | `NexModuleHomeActions` |
 | `cast` | finds TVs on the Wi-Fi and plays videos on them (7.0; required) | `castStartDiscovery` / `castLoad` / … |
 | `smb-login` | reads saved server logins (official modules only) | `smbLogin` |
-| `profile-lock` | locks NexPlayer to a profile (7.1; official modules only) | `saveProfile` / `startProfile` / … |
-| `app-backup` | backs up and restores app data (7.1; official modules only) | `createBackup` / `restoreBackup` / … |
+| `profile-lock` | locks NexPlayer to a profile (7.6; official modules only) | `saveProfile` / `startProfile` / … |
+| `app-backup` | backs up and restores app data (7.6; official modules only) | `createBackup` / `restoreBackup` / … |
 
 Notes on individual strings:
 

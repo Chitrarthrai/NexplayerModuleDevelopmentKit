@@ -613,11 +613,11 @@ public interface ModuleHost {
     /** 5.3.3: saved SMB login for {@code host}, or null when none
      *  is saved (guest/never saved). Needs "smb-login" in the
      *  manifest's permissions (shown on the install warning) and,
-     *  since 7.1, a module signed with the official NexPlayer key;
+     *  since 7.5, a module signed with the official NexPlayer key;
      *  otherwise always null. Never log the result. */
     SmbLogin smbLogin(Context context, String host);
 
-    // ---- 7.1: profiles ("profile-lock", minHost 111) ----
+    // ---- 7.6: profiles ("profile-lock", minHost 140) ----
     /** One profile (Kids, Guest...): what NexPlayer shows while it runs.
      *  Folders are absolute local paths. */
     final class Profile {
@@ -643,30 +643,30 @@ public interface ModuleHost {
         }
     }
 
-    /** 7.1: the profile calls below need "profile-lock" and a module
+    /** 7.6: the profile calls below need "profile-lock" and a module
      *  signed with the official NexPlayer key. Without them they answer
      *  empty, false or an error text and change nothing. While a profile
      *  runs the host closes module screens and refuses every change; only
      *  its own PIN dialog on Home ends the profile. */
     java.util.List<Profile> profiles(Context context);
-    /** 7.1: add, or replace the one with the same id. Null when saved,
+    /** 7.6: add, or replace the one with the same id. Null when saved,
      *  else a sentence saying why not. */
     String saveProfile(Context context, Profile profile);
     boolean deleteProfile(Context context, String profileId);
     boolean hasProfilePin(Context context);
-    /** 7.1: host dialogs to set or change the PIN; the module never sees
+    /** 7.6: host dialogs to set or change the PIN; the module never sees
      *  it. {@code done} runs on the main thread after an attempt to save,
      *  not when cancelled. */
     void setProfilePin(Activity activity, Runnable done);
-    /** 7.1: a fingerprint may end a profile too (off by default). */
+    /** 7.6: a fingerprint may end a profile too (off by default). */
     boolean profileFingerprint(Context context);
     /** False when it can't be switched on (none enrolled). */
     boolean setProfileFingerprint(Activity activity, boolean on);
-    /** 7.1: start a profile: playback stops and Home opens locked. Needs
+    /** 7.6: start a profile: playback stops and Home opens locked. Needs
      *  a PIN. Null when started, else a sentence saying why not. */
     String startProfile(Activity activity, String profileId);
 
-    // ---- 7.1: backup ("app-backup", minHost 111) ----
+    // ---- 7.6: backup ("app-backup", minHost 140) ----
     String BACKUP_SETTINGS = "settings", BACKUP_FAVORITES = "favorites",
             /** Resume positions, watched marks and track choices. */
             BACKUP_HISTORY = "history",
@@ -702,16 +702,16 @@ public interface ModuleHost {
         }
     }
 
-    /** 7.1: a backup file's bytes, encrypted when a password is given
+    /** 7.6: a backup file's bytes, encrypted when a password is given
      *  (then at least 8 characters for BACKUP_LOGINS). Null when it can't
      *  be made. This and the two calls below need "app-backup" and a
      *  module signed with the official NexPlayer key, and are slow with a
      *  password: call them off the main thread. Never holds Vault files. */
     byte[] createBackup(Context context, java.util.Set<String> parts, String moduleData,
                         char[] password);
-    /** 7.1: reads a backup file without changing anything. Never null. */
+    /** 7.6: reads a backup file without changing anything. Never null. */
     BackupInfo openBackup(Context context, byte[] file, char[] password);
-    /** 7.1: brings the named parts back. Adds and updates, never deletes.
+    /** 7.6: brings the named parts back. Adds and updates, never deletes.
      *  Null when done, else a sentence for the user. */
     String restoreBackup(Context context, byte[] file, char[] password,
                          java.util.Set<String> parts);

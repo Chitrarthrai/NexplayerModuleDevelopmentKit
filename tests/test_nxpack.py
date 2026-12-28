@@ -340,15 +340,15 @@ class NxpackTest(unittest.TestCase):
             if code:
                 self.assertIn("79", r.stderr)
 
-    def test_71_and_cast_calls_need_their_min_host(self):
-        cases = ((110, 111, b"\x0dcreateBackup\x00"), (110, 111, b"\x0dstartProfile\x00"),
-                 (110, 111, b"Lneel/nex/player/modules/host/ModuleHost$Profile;"),
+    def test_76_and_cast_calls_need_their_min_host(self):
+        cases = ((139, 140, b"\x0dcreateBackup\x00"), (139, 140, b"\x0dstartProfile\x00"),
+                 (139, 140, b"Lneel/nex/player/modules/host/ModuleHost$Profile;"),
                  (106, 107, b"\x09castLoad\x00"),
                  (106, 107, b"Lneel/nex/player/modules/host/NexModuleHomeActions;"))
         for n, (old, need, use) in enumerate(cases):
             dex = fake_dex(b"Lcom/example/hello/HelloModule;" + use)
             for mh, code in ((old, 1), (need, 0)):
-                r = self.run_cli("validate", make_pkg(os.path.join(self.tmp, "p71_%d_%d" % (n, mh)),
+                r = self.run_cli("validate", make_pkg(os.path.join(self.tmp, "p76_%d_%d" % (n, mh)),
                                  manifest=dict(MANIFEST, minHost=mh, permissions=[
                                      "profile-lock", "app-backup", "cast", "home-actions", "smb-login"]),
                                  dex=dex))

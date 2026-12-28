@@ -23,7 +23,7 @@ the host copy is the source of truth.
 | `src/main/java/neel/nex/player/modules/host/NexModuleNetworkSource.java` | 5.3 optional: rows in the Network list |
 | `src/main/java/neel/nex/player/modules/host/NexModuleHomeActions.java` | 7.0 optional: a button on Home |
 
-All files are copies of the host files (5.1 parts need `"minHost": 77`, 5.2 `78`, 5.3 `79`, 7.0 `107`, 7.1 `111`). Contract
+All files are copies of the host files (5.1 parts need `"minHost": 77`, 5.2 `78`, 5.3 `79`, 7.0 `107`, 7.6 `140`). Contract
 v1 evolves **additively only** (`ModuleHost.CONTRACT_VERSION = 1`):
 new methods/nested types may appear, existing signatures never
 change, so an already-installed module keeps working on a newer
