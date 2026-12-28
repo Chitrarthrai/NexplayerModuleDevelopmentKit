@@ -833,6 +833,30 @@ HTTP code:
 Without `lan-media` discovery does nothing and `lanList` answers
 "Not allowed".
 
+### Home button, Cast and saved logins (7.0)
+
+Needs `"minHost": 107`. `NexModuleHomeActions` (permission
+`home-actions`) puts one button in Home's header; the `cast...` calls
+(permission `cast`) find TVs and play on them. `host.smbLogin(context,
+host)` (permission `smb-login`) reads a saved server login and, since
+7.1, answers only modules signed with the official NexPlayer key.
+
+### Profiles and backup (7.1)
+
+Need `"minHost": 111` **and** the official NexPlayer key; a community
+module that declares them gets empty answers. They are listed so the
+contract is complete.
+
+- `profile-lock`: `profiles`, `saveProfile`, `deleteProfile`,
+  `setProfilePin`, `startProfile` and friends. The host stores the
+  profiles, draws the PIN dialogs and does the locking.
+- `app-backup`: `createBackup`, `openBackup`, `restoreBackup`. The
+  host makes and reads the file; call them off the main thread.
+
+While a profile runs, a module with `player-events` but neither
+`player-controls` nor `media-info` hears no player events, so nothing a
+guest plays is recorded.
+
 ### Position alarm: `playerNotifyAt` (permission `player-events`)
 
 `playerNotifyAt(player, posMs, alarm)` calls `alarm.onReached(player,
@@ -907,6 +931,11 @@ vocabulary (unknown strings fail `nxpack validate`):
 | `item-actions` | adds rows to the file and folder ⋮ menu and sees the path of items it is used on (5.2; required: the host ignores the interface without it) | `NexModuleItemActions` |
 | `media-info` | reads the tracks and details of files, and may add a part to Details and take over the player's Video information (5.2; required) | `readMediaDetails` / `playerMediaDetails` / `NexModuleMediaInfo` |
 | `lan-media` | finds media servers on the Wi-Fi and lists their folders, and may add rows to the Network list (5.3; required) | `lanStartDiscovery` / `lanList` / `NexModuleNetworkSource` |
+| `home-actions` | puts a button in Home's header (7.0; required) | `NexModuleHomeActions` |
+| `cast` | finds TVs on the Wi-Fi and plays videos on them (7.0; required) | `castStartDiscovery` / `castLoad` / … |
+| `smb-login` | reads saved server logins (official modules only) | `smbLogin` |
+| `profile-lock` | locks NexPlayer to a profile (7.1; official modules only) | `saveProfile` / `startProfile` / … |
+| `app-backup` | backs up and restores app data (7.1; official modules only) | `createBackup` / `restoreBackup` / … |
 
 Notes on individual strings:
 
